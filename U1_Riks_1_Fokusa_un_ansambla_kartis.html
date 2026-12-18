@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fokusa un ansambļa kārtis</title>
+<style>
+  :root{
+    --bg:#F8F7FF; --card:#FFFFFF; --line:#E4E1FA; --chip:#EFEDFB; --chipline:#D9D5F5;
+    --navy:#352C6B; --text:#352C6B; --muted:#5A5191;
+    --p1:#9381FF; --p2:#B8B8FF; --p3:#F8F7FF; --p4:#FFEEDD; --p5:#FFD8BE;
+    --shadow:0 .6cqh 2.4cqh rgba(53,44,107,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#ECEAF8;color:var(--text);font-family:Candara,Aptos,"Segoe UI",Arial,sans-serif;overflow:hidden}
+  body{display:flex;align-items:center;justify-content:center}
+  .stage{width:min(100vw,calc(100vh*16/9));aspect-ratio:16/9;background:var(--bg);container-type:size;position:relative;display:grid;grid-template-rows:10cqh 1fr 6.5cqh;overflow:hidden}
+  button{font-family:inherit;color:var(--text);cursor:pointer;border:none;border-radius:1.4cqh;touch-action:manipulation}
+  button:focus-visible{outline:.45cqh solid var(--p1);outline-offset:.3cqh}
+
+  /* Galvene */
+  .top{background:var(--card);border-bottom:.2cqh solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 2.4cqh;gap:2cqh}
+  .brand{display:flex;align-items:center;gap:2cqh}
+  .pdots{display:flex;gap:.8cqh}
+  .pdots i{width:2.2cqh;height:2.2cqh;border-radius:50%;display:block;border:.15cqh solid #D9D5F5}
+  .title{font-size:4cqh;font-weight:700;color:var(--navy);line-height:1.1}
+  .subline{font-size:2cqh;color:var(--muted)}
+  .tools{display:flex;gap:1cqh}
+  .chip{background:var(--chip);border:.2cqh solid var(--chipline);font-size:2.4cqh;font-weight:700;padding:0 2cqh;min-height:44px;height:6.2cqh}
+  .chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .chip[aria-pressed="false"]{color:var(--muted)}
+
+  /* Kājene */
+  .foot{display:flex;align-items:center;justify-content:space-between;padding:0 2.4cqh;position:relative;z-index:61}
+  .author{font-size:2cqh;color:var(--muted)}
+  .fsbtn{background:var(--card);border:.2cqh solid var(--chipline);font-size:2.2cqh;font-weight:700;padding:0 2cqh;min-height:44px;height:5.2cqh}
+
+  /* Sākumekrāns */
+  .start{position:absolute;inset:0 0 6.5cqh 0;z-index:60;background:var(--bg);display:grid;grid-template-columns:47cqw 1fr;gap:3cqw;align-items:center;padding:3cqh 4cqw}
+  .start.hide{display:none}
+  .preview{background:var(--card);border-radius:2.4cqh;box-shadow:var(--shadow);border:.2cqh solid var(--line);height:84cqh;position:relative;overflow:hidden;display:flex;flex-direction:column;padding:2.4cqh 2.6cqh}
+  .pvhead{display:flex;justify-content:space-between;font-size:1.8cqh;letter-spacing:.14em;color:var(--muted);font-weight:700}
+  .pvbody{flex:1;display:flex;align-items:center;justify-content:center}
+  .startcard{background:var(--card);border-radius:2.4cqh;box-shadow:var(--shadow);border:.2cqh solid var(--line);padding:4.5cqh 4cqh}
+  .sicon{width:11cqh;height:11cqh;border-radius:2.4cqh;background:linear-gradient(135deg,var(--p1),var(--p5));display:flex;align-items:center;justify-content:center;color:#fff;font-size:6cqh;margin-bottom:2.4cqh}
+  .ssub{font-size:2.2cqh;color:var(--muted)}
+  .stitle{font-size:6.6cqh;font-weight:800;color:var(--navy);margin:.6cqh 0 1.6cqh;line-height:1.05}
+  .stext{font-size:3cqh;line-height:1.35;margin-bottom:1.6cqh}
+  .shint{font-size:2cqh;color:var(--muted);line-height:1.4;margin-bottom:3cqh}
+  .sgo{background:var(--navy);color:#fff;font-size:3.6cqh;font-weight:800;padding:0 6cqh;height:9cqh;border-radius:5cqh;box-shadow:0 .8cqh 1.8cqh rgba(53,44,107,.25)}
+
+  /* Tumšais ekrāns */
+  .darkscreen{position:fixed;inset:0;background:#000;display:none;z-index:80;cursor:pointer}
+  .darkscreen.show{display:block}
+  .darkscreen .dtime{position:absolute;right:3vmin;bottom:3vmin;color:#3c3c3c;font-size:6vmin;font-variant-numeric:tabular-nums}
+  .darkscreen .dhint{position:absolute;left:3vmin;bottom:3vmin;color:#2e2e2e;font-size:2.4vmin}
+
+  /* Palīdzība un paziņojums */
+  .help{position:absolute;inset:10cqh 0 6.5cqh 0;background:rgba(248,247,255,.98);z-index:40;display:none;padding:4cqh 7cqw;overflow:auto}
+  .help.show{display:block}
+  .help h2{font-size:4.6cqh;color:var(--navy);margin-bottom:2cqh}
+  .help li{font-size:3cqh;line-height:1.45;margin-bottom:1cqh}
+  .help ul{padding-left:3cqw}
+  .help kbd{background:var(--chip);border:.15cqh solid var(--chipline);border-radius:.6cqh;padding:.1cqh .8cqh;font-family:inherit}
+  .close{position:absolute;top:3cqh;right:3cqw;background:var(--navy);color:#fff;font-size:2.8cqh;font-weight:700;padding:0 3cqh;min-height:44px;height:6.5cqh}
+  .toast{position:absolute;left:50%;top:13cqh;transform:translateX(-50%);background:var(--navy);color:#fff;padding:1.5cqh 3cqh;font-size:2.8cqh;border-radius:1.4cqh;display:none;z-index:90;max-width:80cqw;text-align:center}
+  .toast.show{display:block}
+
+  
+  .main{display:grid;grid-template-columns:1fr 34cqw;gap:2cqh;padding:2cqh 2.4cqh 1cqh;min-height:0;position:relative}
+  .card{background:var(--card);border:.2cqh solid var(--line);border-radius:2.4cqh;box-shadow:var(--shadow);display:grid;grid-template-rows:auto auto 1fr auto;overflow:hidden;min-height:0}
+  .chead{display:flex;align-items:center;gap:2cqh;padding:1.8cqh 2.6cqh;background:linear-gradient(90deg,#EFEDFB,#FFEEDD)}
+  .cico{font-size:8cqh;line-height:1}
+  .cname{font-size:5.4cqh;font-weight:800;line-height:1.05}
+  .cmeta{display:flex;gap:1cqh;flex-wrap:wrap;margin-top:.8cqh}
+  .tag{font-size:2cqh;font-weight:800;padding:.4cqh 1.2cqh;border-radius:1cqh;background:#fff;border:.15cqh solid var(--chipline)}
+  .tag.r{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .goal{font-size:2.8cqh;padding:1.4cqh 2.6cqh 0;font-weight:700;color:var(--muted)}
+  .steps{list-style:none;padding:1.2cqh 2.6cqh;display:flex;flex-direction:column;gap:1.2cqh;min-height:0;overflow:hidden}
+  .steps li{display:flex;gap:1.6cqh;font-size:3.2cqh;line-height:1.3}
+  .steps li b{flex:none;width:5cqh;height:5cqh;border-radius:50%;background:var(--p2);color:var(--navy);display:flex;align-items:center;justify-content:center;font-size:2.8cqh}
+  .steps li.lv{background:#FFEEDD;border-radius:1.6cqh;padding:1cqh 1.4cqh}
+  .steps li.lv b{background:#E0A526;color:#fff;width:auto;height:auto;border-radius:1cqh;padding:.4cqh 1cqh;font-size:2.2cqh;align-self:flex-start}
+  .safe{font-size:2.3cqh;color:var(--muted);padding:1cqh 2.6cqh 1.6cqh;border-top:.15cqh solid var(--line)}
+  .card.flash{animation:fl .45s ease}
+  @keyframes fl{0%{opacity:.2;transform:translateY(1cqh)}100%{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.card.flash{animation:none}}
+  .side{display:flex;flex-direction:column;gap:1.1cqh;min-height:0}
+  .panel{background:var(--card);border:.2cqh solid var(--line);border-radius:2.4cqh;box-shadow:var(--shadow);padding:1.2cqh 1.6cqh}
+  .ph{font-size:2cqh;font-weight:800;letter-spacing:.1em;color:var(--muted);margin-bottom:.7cqh}
+  .roll{width:100%;background:var(--navy);color:#fff;font-size:3.6cqh;font-weight:800;border-radius:2cqh;height:8.5cqh;min-height:44px;flex:none;box-shadow:0 .6cqh 0 rgba(0,0,0,.18)}
+  .roll:active{transform:translateY(.4cqh);box-shadow:0 .2cqh 0 rgba(0,0,0,.18)}
+  .seg{display:grid;gap:.8cqh}
+  .seg.f{grid-template-columns:repeat(3,1fr)}
+  .seg.l{grid-template-columns:repeat(3,1fr)}
+  .seg button{background:var(--chip);border:.2cqh solid var(--chipline);font-size:2.2cqh;font-weight:700;min-height:44px;height:5.6cqh;padding:0 .6cqh}
+  .seg button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+  .timer{display:flex;align-items:center;gap:.6cqh}
+  #tGo{min-width:13cqh}
+  .tv{flex:1;text-align:center;font-size:4.6cqh;font-weight:800;font-variant-numeric:tabular-nums}
+  .tv.end{color:#B9472F}
+  .sm{background:var(--chip);border:.2cqh solid var(--chipline);font-size:2.3cqh;font-weight:800;min-width:44px;min-height:44px;height:5.6cqh;padding:0 1.2cqh}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:.8cqh;margin-top:.8cqh}
+  .dk{background:#111;color:#fff;font-size:2.6cqh;font-weight:800;min-height:44px;height:6.4cqh;border-radius:1.6cqh}
+  .lst{background:var(--card);border:.2cqh solid var(--chipline);font-size:2.6cqh;font-weight:800;min-height:44px;height:6.4cqh;border-radius:1.6cqh}
+  .grid{position:absolute;inset:2cqh 2.4cqh 1cqh;background:rgba(248,247,255,.98);border-radius:2.4cqh;z-index:6;display:none;padding:2.4cqh;grid-template-columns:repeat(5,1fr);grid-auto-rows:1fr;gap:1.4cqh}
+  .grid.show{display:grid}
+  .grid button{background:var(--card);border:.2cqh solid var(--line);box-shadow:var(--shadow);font-size:2.6cqh;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1cqh;padding:1cqh;line-height:1.15}
+  .grid button span{font-size:6cqh}
+  .grid button.done{opacity:.55}
+  .pv-card{width:100%;border-radius:2cqh;border:.2cqh solid var(--line);overflow:hidden}
+  .pv-card .h{background:linear-gradient(90deg,#EFEDFB,#FFEEDD);padding:2cqh;font-size:4.4cqh;font-weight:800}
+  .pv-card p{font-size:2.6cqh;padding:1cqh 2cqh}
+  .pv-card p.l{background:#FFEEDD;margin:1cqh 2cqh 2cqh;border-radius:1.2cqh}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="top">
+    <div class="brand">
+      <span class="pdots" aria-hidden="true"><i style="background:#9381FF"></i><i style="background:#B8B8FF"></i><i style="background:#F8F7FF"></i><i style="background:#FFEEDD"></i><i style="background:#FFD8BE"></i></span>
+      <div><div class="title">Fokusa un ansambļa kārtis</div><div class="subline">Teātra māksla · 7.–9. klase · Fokusa un ansambļa spēles</div></div>
+    </div>
+    <div class="tools">
+      <button class="chip" id="soundBtn" aria-pressed="true">Skaņa: ieslēgta</button>
+      <button class="chip" id="helpBtn">? Palīdzība</button>
+      <button class="chip" id="homeBtn">Uz sākumu</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="card" id="card" aria-live="polite">
+      <div class="chead"><div class="cico" id="cIco" aria-hidden="true"></div><div><div class="cname" id="cName"></div><div class="cmeta" id="cMeta"></div></div></div>
+      <div class="goal" id="cGoal"></div>
+      <ol class="steps" id="cSteps"></ol>
+      <div class="safe" id="cSafe"></div>
+    </div>
+    <div class="side">
+      <button class="roll" id="roll">🎲 Izlozēt kārti</button>
+      <div class="panel"><div class="ph">JOMA</div><div class="seg f" id="filt"></div></div>
+      <div class="panel"><div class="ph">GRŪTĪBA</div><div class="seg l" id="lvl"></div></div>
+      <div class="panel"><div class="ph">TAIMERIS</div>
+        <div class="timer"><button class="sm" id="tMinus" aria-label="Mīnus minūte">−1</button><div class="tv" id="tv">5:00</div><button class="sm" id="tPlus" aria-label="Plus minūte">+1</button><button class="sm" id="tGo">▶ Sākt</button><button class="sm" id="tReset" aria-label="Taimeri no sākuma" title="No sākuma">↺</button></div>
+      </div>
+      <div class="row2" style="margin-top:0"><button class="lst" id="listBtn">☰ Visas spēles</button><button class="dk" id="darkBtn">◼ Tumšais ekrāns</button></div>
+    </div>
+    <div class="grid" id="grid" role="dialog" aria-label="Visas spēles"></div>
+  </div>
+
+  <div class="foot">
+    <div class="author">Interaktīvo rīku sagatavoja Mārupes novada teātra mākslas jomas koordinatore Jolanta Grosberga-Gernere</div>
+    <button class="fsbtn" id="fsBtn">Atvērt pilnekrāna režīmu</button>
+  </div>
+  <div class="start" id="start">
+    <div class="preview" aria-hidden="true">
+      <div class="pvhead"><span>10 SPĒLES</span><span>3 GRŪTĪBAS LĪMEŅI</span></div>
+      <div class="pvbody"><div class="pv-card">
+        <div class="h">⚡ Zip-Zap-Boing</div>
+        <p>1. Impulsu nodod ar plaukstu kustību un vārdu.</p>
+        <p>2. „Zap” – kādam pāri aplim.</p>
+        <p class="l"><b>3. līmenis:</b> aplī vienlaikus ceļo divi impulsi.</p>
+      </div></div>
+    </div>
+    <div class="startcard">
+      <div class="sicon" aria-hidden="true">🃏</div>
+      <div class="ssub">Teātra māksla · 7.–9. klase</div>
+      <div class="stitle">Fokusa un ansambļa kārtis</div>
+      <div class="stext">Desmit spēles stundas sākumam un klases saliedēšanai. Katrai spēlei ir trīs grūtības līmeņi.</div>
+      <div class="shint">Izlozē kārti, izlasi soļus un ieslēdz tumšo ekrānu. Kad spēle izdodas, pacel grūtību.</div>
+      <button class="sgo" id="startGo">Sākt</button>
+    </div>
+  </div>
+  <div class="help" id="help" role="dialog" aria-label="Palīdzība">
+    <button class="close" id="helpClose">Aizvērt</button>
+    <h2>Kā lietot Fokusa un ansambļa kārtis</h2>
+    <ul>
+      <li><b>Izlozēt kārti:</b> rīks izvēlas spēli, kas vēl nav izlozēta. Ar filtru var atlasīt spēles pēc jomas.</li>
+      <li><b>Grūtība:</b> 1. līmenis ir pamata noteikumi. 2. un 3. līmenis pievieno vienu jaunu noteikumu.</li>
+      <li><b>Visas spēles:</b> saraksts, kurā spēli vari izvēlēties pats.</li>
+      <li><b>Zīmes kārtī:</b> „🏆 Rekordu tāfele” nozīmē, ka spēlei var mērīt klases rekordu, „🥁 Metronoms” – ka spēli var spēlēt metronoma ritmā.</li>
+      <li><b>Taimeris</b> iestata kārtī norādīto laiku; to var mainīt ar −1 un +1, bet ↺ to atjauno. Kad laiks beidzas, atskan gongs.</li>
+      <li><b>Taustiņi:</b> <kbd>Enter</kbd> izlozēt, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> grūtība, <kbd>Atstarpe</kbd> taimeris, <kbd>S</kbd> saraksts, <kbd>T</kbd> tumšais ekrāns, <kbd>F</kbd> pilnekrāns.</li>
+      <li>Rīks neko nesaglabā.</li>
+    </ul>
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+<div class="darkscreen" id="dark"><div class="dhint">Klikšķini vai spied jebkuru taustiņu, lai atgrieztos</div><div class="dtime" id="dtime"></div></div>
+
+<script>
+(function(){
+  "use strict";
+  var $=function(id){return document.getElementById(id);};
+  /* ---------- Paziņojums ---------- */
+  var toast=$("toast"), toastT=null;
+  function note(msg){ toast.textContent=msg; toast.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(function(){toast.classList.remove("show");},3800); }
+
+  /* ---------- Skaņa (tikai pēc lietotāja darbības) ---------- */
+  var soundOn=true, actx=null;
+  function ctx(){ if(!actx){ var C=window.AudioContext||window.webkitAudioContext; if(!C) return null; actx=new C(); } if(actx.state==="suspended") actx.resume(); return actx; }
+  function gong(){
+    if(!soundOn) return; var a=ctx(); if(!a) return;
+    var now=a.currentTime, master=a.createGain();
+    master.gain.setValueAtTime(0.0001,now); master.gain.exponentialRampToValueAtTime(0.5,now+0.02); master.gain.exponentialRampToValueAtTime(0.0001,now+3.2);
+    master.connect(a.destination);
+    [[196,1],[392,0.5],[523,0.3],[784,0.18],[1046,0.1]].forEach(function(p){ var o=a.createOscillator(), g=a.createGain(); o.type="sine"; o.frequency.value=p[0]; g.gain.value=p[1]; o.connect(g); g.connect(master); o.start(now); o.stop(now+3.3); });
+  }
+  var sbtn=$("soundBtn"); if(sbtn) sbtn.addEventListener("click",function(){ soundOn=!soundOn; this.setAttribute("aria-pressed",soundOn?"true":"false"); this.textContent=soundOn?"Skaņa: ieslēgta":"Skaņa: izslēgta"; if(soundOn) ctx(); });
+
+  /* ---------- Sākumekrāns ---------- */
+  var start=$("start");
+  $("startGo").addEventListener("click",function(){ ctx(); start.classList.add("hide"); });
+  $("homeBtn").addEventListener("click",function(){ help.classList.remove("show"); start.classList.remove("hide"); });
+
+  /* ---------- Palīdzība ---------- */
+  var help=$("help");
+  $("helpBtn").addEventListener("click",function(){ help.classList.add("show"); $("helpClose").focus(); });
+  $("helpClose").addEventListener("click",function(){ help.classList.remove("show"); });
+
+  /* ---------- Tumšais ekrāns ---------- */
+  var dark=$("dark");
+  function darkOn(){ dark.classList.add("show"); if(typeof render==="function") render(); }
+  function darkOff(){ dark.classList.remove("show"); }
+  dark.addEventListener("click",darkOff);
+
+  /* ---------- Pilnekrāns ---------- */
+  var fsBtn=$("fsBtn");
+  function fsEl(){ return document.fullscreenElement||document.webkitFullscreenElement||document.msFullscreenElement||null; }
+  function fsEnabled(){ return document.fullscreenEnabled||document.webkitFullscreenEnabled||document.msFullscreenEnabled; }
+  function toggleFs(){
+    var el=document.documentElement;
+    if(fsEl()){ (document.exitFullscreen||document.webkitExitFullscreen||document.msExitFullscreen).call(document); return; }
+    if(!fsEnabled()){ note("Pilnekrāns šajā lapā nav atļauts. Iegultnes kodā jābūt allow=\"fullscreen\" un allowfullscreen."); return; }
+    var req=el.requestFullscreen||el.webkitRequestFullscreen||el.msRequestFullscreen;
+    try{ var p=req.call(el); if(p&&p.catch) p.catch(function(){ note("Pārlūks neatļāva pilnekrānu."); }); }catch(e){ note("Pārlūks neatļāva pilnekrānu."); }
+  }
+  function fsLabel(){ fsBtn.textContent=fsEl()?"Iziet no pilnekrāna režīma":"Atvērt pilnekrāna režīmu"; }
+  fsBtn.addEventListener("click",toggleFs);
+  document.addEventListener("fullscreenchange",fsLabel);
+  document.addEventListener("webkitfullscreenchange",fsLabel);
+
+  /* Pēc peles klikšķa noņem fokusu, lai taustiņi strādā kā īsceļi */
+  document.addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("button"); if(b&&e.detail>0) b.blur(); });
+
+  /* Kopīgā taustiņu apstrāde; atgriež true, ja taustiņš jau apstrādāts */
+  function commonKeys(e){
+    if(dark.classList.contains("show")){ e.preventDefault(); darkOff(); return true; }
+    if(!start.classList.contains("hide")){ if(e.key==="Enter"&&e.target.id!=="startGo") start.classList.add("hide"); return true; }
+    if(e.key==="Escape"){ help.classList.remove("show"); var g=$("grid"); if(g) g.classList.remove("show"); return true; }
+    if(help.classList.contains("show")) return true;
+    var g2=$("grid"); if(g2&&g2.classList.contains("show")) return true;
+    if(e.target && e.target.tagName==="BUTTON" && (e.key==="Enter"||e.key===" ")) return true;
+    var k=e.key.toLowerCase();
+    if(k==="t"){ darkOn(); return true; }
+    if(k==="f"){ toggleFs(); return true; }
+    return false;
+  }
+
+
+  var G=[
+    {n:"Zip-Zap-Boing",i:"⚡",j:["Fokuss"],t:"6–8 min",m:7,g:"aplis, visa klase",goal:"Ātri pieņemt un nodot impulsu.",
+     s:["Impulsu nodod ar plaukstu kustību un vārdu. „Zip” – kaimiņam blakus.","„Zap” – kādam pāri aplim, uz kuru norādi ar plaukstām.","„Boing” – ar abām plaukstām impulsu atgrūž sūtītājam. Ja kāds kļūdās, aplis kopā saka „Ups!” un turpina."],
+     l2:"Katram jāsaņem impulss vismaz reizi minūtē. Kurš vēl nav saņēmis, paceļ roku.",l3:"Aplī vienlaikus ceļo divi impulsi.",
+     safe:"Neviens neizkrīt no spēles: kļūda ir spēles daļa.",rek:1},
+    {n:"Plaukšķa aplis",i:"👏",j:["Fokuss","Ritms"],t:"5 min",m:5,g:"aplis, visa klase",goal:"Nodot plaukšķi pa apli vienmērīgi un ātri.",
+     s:["Pirmais spēlētājs pagriežas pret kaimiņu un plaukšķina.","Kaimiņš pieņem plaukšķi un, pagriezies pret nākamo, plaukšķina tālāk.","Plaukšķis apiet apli un atgriežas pie pirmā spēlētāja."],
+     l2:"Dubultplaukšķis maina virzienu.",l3:"Vienlaikus ceļo divi plaukšķi pretējos virzienos.",
+     safe:"Plaukšķina klusi un neskarot kaimiņu.",rek:1,rit:1},
+    {n:"Grupas apstāšanās",i:"🛑",j:["Ansamblis","Telpa"],t:"6 min",m:6,g:"visa klase",goal:"Sajust grupu bez vadītāja.",
+     s:["Visi staigā pa telpu, neskrienot un nerunājot.","Bez signāla un vadītāja visi mēģina apstāties vienlaikus.","Pēc brīža visi mēģina vienlaikus atkal sākt iet."],
+     l2:"Pēc apstāšanās visi vienlaikus apsēžas uz grīdas un pieceļas.",l3:"Skatiens vērsts uz grīdu: grupu uztver ar dzirdi un redzes malu.",
+     safe:"Staigā lēni un ievēro attālumu līdz citiem.",rek:1},
+    {n:"Ganāmpulks",i:"🐦",j:["Ansamblis","Telpa"],t:"6–8 min",m:7,g:"grupas pa 4–6",goal:"Sekot un vadīt tā, lai grupa kustētos vienoti.",
+     s:["Grupa nostājas pulciņā, un visi skatās vienā virzienā.","Priekšā stāvošais lēni kustas, pārējie atkārto viņa kustības.","Kad grupa pagriežas, vada tas, kurš tagad ir priekšā."],
+     l2:"Grupa kustas metronoma tempā, un skolotājs to maina.",l3:"Divi ganāmpulki satiekas telpas vidū un paiet garām viens otram, nesajaucoties.",
+     safe:"Kustības lēnas, bez lēcieniem un pieskāriena.",rit:1},
+    {n:"Plosts",i:"⚖️",j:["Telpa","Ansamblis"],t:"5 min",m:5,g:"visa klase",goal:"Pamanīt tukšās vietas un līdzsvarot telpu.",
+     s:["Telpa ir plosts. Visi staigā tā, lai cilvēki būtu izvietoti vienmērīgi.","Skolotājs saka „Stop”. Visi sastingst un pārbauda, vai kaut kur nav tukšas vietas.","Kad kāds iet uz vienu malu, kāds cits aizpilda otru."],
+     l2:"Divi skolēni kļūst par „smagumu”: viņi iet kopā, un pārējie tos līdzsvaro.",l3:"Plosts kļūst mazāks: tagad drīkst iet tikai pa pusi telpas.",
+     safe:"Neskrien; ja kļūst šauri, palēnini soli."},
+    {n:"Vienā balsī",i:"🔁",j:["Fokuss","Ansamblis"],t:"5 min",m:5,g:"pāri",goal:"Saskaņot domas ar partneri.",
+     s:["Pāris skaita „viens, divi, trīs” un vienlaikus pasaka katrs savu vārdu.","Abi izdomā vārdu, kas savieno abus iepriekšējos, un atkal pasaka to vienlaikus.","Turpina, līdz abi pasaka vienu un to pašu vārdu."],
+     l2:"Spēlē trijatā.",l3:"Visiem vārdiem jābūt no vienas tēmas, piemēram, „ceļojums”.",
+     safe:"Lieto stundai piemērotus vārdus."},
+    {n:"Kategoriju aplis",i:"🥁",j:["Ritms","Fokuss"],t:"6 min",m:6,g:"aplis, visa klase",goal:"Ātri domāt un noturēt kopīgu ritmu.",
+     s:["Aplis kopā sit ritmu: plaukšķis pa ceļgaliem, plaukšķis plaukstās.","Skolotājs nosauc kategoriju, piemēram, „augļi”.","Katrs pēc kārtas uz plaukšķi plaukstās nosauc vienu vārdu no kategorijas, un ritms neapstājas."],
+     l2:"Metronoms pamazām paātrina tempu.",l3:"Kad aplis noslēdzas, nākamais spēlētājs nosauc jaunu kategoriju.",
+     safe:"Kas neatceras vārdu, saka „tālāk”, un ritms turpinās.",rek:1,rit:1},
+    {n:"Vārds un vieta",i:"🔄",j:["Fokuss"],t:"6–8 min",m:7,g:"aplis, visa klase",goal:"Skaidri dot un pieņemt piedāvājumu.",
+     s:["A nosauc B vārdu un sāk iet uz B vietu.","B, pirms A pienāk, nosauc C vārdu un iet uz C vietu.","Spēle turpinās. Neviens neskrien, un nevienu vietu neaizņem ar varu."],
+     l2:"Vārdu nesaka: nākamo uzrunā ar plaukstas žestu.",l3:"Vienlaikus aplī pārvietojas divi spēlētāji.",
+     safe:"Iet, nevis skriet; ja vieta vēl aizņemta, pagaidi."},
+    {n:"Ritma mašīna",i:"⚙️",j:["Ritms","Ansamblis"],t:"8 min",m:8,g:"grupas pa 5–8",goal:"Izveidot kopīgu darbību, kurā katrs ir svarīga daļa.",
+     s:["Viens spēlētājs sāk atkārtotu kustību ar skaņu.","Nākamais pievienojas ar savu kustību un skaņu, kas savienojas ar iepriekšējo.","Kad visi ir mašīnā, tā strādā vienā tempā."],
+     l2:"Skolotājs maina metronoma tempu: mašīna paātrinās un palēninās.",l3:"Mašīna „salūzt” un bez vārdiem pati sevi salabo.",
+     safe:"Kustības bez pieskāriena; skaņas bez kliegšanas.",rit:1},
+    {n:"Kopīgā elpa",i:"🌬️",j:["Fokuss","Ansamblis"],t:"3–4 min",m:3,g:"visa klase, sēdus aplī",goal:"Nomierināties un sajust grupu.",
+     s:["Visi sēž aplī ar nolaistu skatienu.","Bez signāla visi kopā ieelpo un izelpo, ieklausoties citos.","Pēc trim elpām grupa vienlaikus sāk klusu skaņu „mmm” un vienlaikus to beidz."],
+     l2:"Skaņa pamazām kļūst skaļāka un tad klusāka.",l3:"Pēc skaņas visi vienlaikus pieceļas.",
+     safe:"Elpo mierīgi; ja reibst galva, elpo savā tempā."}
+  ];
+  var FILT=["Visas","Fokuss","Ansamblis","Ritms","Telpa"], filt="Visas", cur=0, lvl=1, used=[];
+  var fEl=$("filt"); FILT.forEach(function(f){ var b=document.createElement("button"); b.textContent=f; b.dataset.f=f; b.addEventListener("click",function(){ filt=f; renderF(); }); fEl.appendChild(b); });
+  var lEl=$("lvl"); [1,2,3].forEach(function(n){ var b=document.createElement("button"); b.textContent=n+". līmenis"; b.dataset.n=n; b.addEventListener("click",function(){ setLvl(n); }); lEl.appendChild(b); });
+  function renderF(){ Array.prototype.forEach.call(fEl.children,function(b){ b.setAttribute("aria-pressed",b.dataset.f===filt?"true":"false"); }); }
+  function setLvl(n){ lvl=n; Array.prototype.forEach.call(lEl.children,function(b){ b.setAttribute("aria-pressed",+b.dataset.n===lvl?"true":"false"); }); render(); }
+  function pool(){ return G.map(function(g,i){return i;}).filter(function(i){ return filt==="Visas"||G[i].j.indexOf(filt)>=0; }); }
+  function roll(){
+    var p=pool(), free=p.filter(function(i){ return used.indexOf(i)<0; });
+    if(!free.length){ used=used.filter(function(i){ return p.indexOf(i)<0; }); free=p.filter(function(i){return i!==cur;}); if(!free.length) free=p; note("Visas spēles jau izlozētas. Sākam no jauna."); }
+    show(free[Math.floor(Math.random()*free.length)]);
+  }
+  function show(i){ cur=i; if(used.indexOf(i)<0) used.push(i); lvl=1; setLvl(1); setTimer(G[i].m); var c=$("card"); c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash"); }
+  function render(){
+    var g=G[cur];
+    $("cIco").textContent=g.i; $("cName").textContent=g.n;
+    var m=$("cMeta"); m.innerHTML="";
+    function tag(t,cl){ var s=document.createElement("span"); s.className="tag"+(cl?" "+cl:""); s.textContent=t; m.appendChild(s); }
+    g.j.forEach(function(x){ tag(x); }); tag("⏱ "+g.t); tag("👥 "+g.g);
+    if(g.rek) tag("🏆 Rekordu tāfele","r"); if(g.rit) tag("🥁 Metronoms","r");
+    $("cGoal").textContent="Mērķis: "+g.goal;
+    var ol=$("cSteps"); ol.innerHTML="";
+    g.s.forEach(function(s,k){ var li=document.createElement("li"); var b=document.createElement("b"); b.textContent=k+1; var sp=document.createElement("span"); sp.textContent=s; li.appendChild(b); li.appendChild(sp); ol.appendChild(li); });
+    [[2,g.l2],[3,g.l3]].forEach(function(x){ if(lvl>=x[0]){ var li=document.createElement("li"); li.className="lv"; var b=document.createElement("b"); b.textContent=x[0]+". LĪMENIS"; var sp=document.createElement("span"); sp.textContent=x[1]; li.appendChild(b); li.appendChild(sp); ol.appendChild(li); } });
+    $("cSafe").textContent="Drošība: "+g.safe;
+    if(typeof timerTxt==="function") timerTxt();
+  }
+  /* Saraksts */
+  var grid=$("grid");
+  function openGrid(){ grid.innerHTML=""; G.forEach(function(g,i){ var b=document.createElement("button"); if(used.indexOf(i)>=0) b.className="done"; var s=document.createElement("span"); s.textContent=g.i; b.appendChild(s); b.appendChild(document.createTextNode(g.n)); b.addEventListener("click",function(){ grid.classList.remove("show"); show(i); }); grid.appendChild(b); }); grid.classList.add("show"); }
+  $("listBtn").addEventListener("click",openGrid);
+  /* Taimeris */
+  var tLeft=300, tRun=false, tEnd=0, tInt=null;
+  function fmt(s){ s=Math.max(0,Math.ceil(s)); var m=Math.floor(s/60), r=s%60; return m+":"+(r<10?"0":"")+r; }
+  function timerTxt(){ var v=tRun?(tEnd-Date.now())/1000:tLeft; $("tv").textContent=fmt(v); $("tv").classList.toggle("end",v<=0); $("dtime").textContent=tRun?fmt(v):""; $("tGo").textContent=tRun?"❚❚ Pauze":"▶ Sākt"; }
+  function setTimer(min){ tStop(); tLeft=min*60; timerTxt(); }
+  function tStart(){ if(tLeft<=0) return; ctx(); tRun=true; tEnd=Date.now()+tLeft*1000; tInt=setInterval(function(){ var v=(tEnd-Date.now())/1000; if(v<=0){ tLeft=0; tStop(); gong(); note("Laiks beidzies!"); } timerTxt(); },250); timerTxt(); }
+  function tStop(){ if(tRun){ tLeft=Math.max(0,(tEnd-Date.now())/1000); } tRun=false; clearInterval(tInt); timerTxt(); }
+  function tToggle(){ if(tRun) tStop(); else tStart(); }
+  $("tGo").addEventListener("click",tToggle);
+  $("tReset").addEventListener("click",function(){ setTimer(G[cur].m); });
+  $("tMinus").addEventListener("click",function(){ var r=tRun; tStop(); tLeft=Math.max(60,Math.ceil(tLeft/60)*60-60); timerTxt(); if(r) tStart(); });
+  $("tPlus").addEventListener("click",function(){ var r=tRun; tStop(); tLeft=Math.min(1800,Math.ceil(tLeft/60)*60+60); timerTxt(); if(r) tStart(); });
+  $("roll").addEventListener("click",roll);
+  $("darkBtn").addEventListener("click",darkOn);
+  $("homeBtn").addEventListener("click",function(){ grid.classList.remove("show"); });
+  document.addEventListener("keydown",function(e){
+    if(commonKeys(e)) return;
+    var k=e.key.toLowerCase();
+    if(e.key==="Enter") roll();
+    else if(e.key===" "){ e.preventDefault(); tToggle(); }
+    else if(/^[123]$/.test(e.key)) setLvl(+e.key);
+    else if(k==="s") openGrid();
+  });
+  renderF(); show(0);
+})();
+</script>
+</body>
+</html>
